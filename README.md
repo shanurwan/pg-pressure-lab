@@ -4,6 +4,8 @@ Reproducible drills for the ways a busy PostgreSQL behind an API gets into troub
 
 The application is a small brokerage-style API in Go (pgx): account and position reads, order placement that locks the account row, and one deliberately expensive report. It runs behind PgBouncer in transaction mode, on PostgreSQL 17 seeded with 200,000 accounts, 2 million positions and 20 million orders.
 
+**Running Temporal on your own PostgreSQL?** [`temporal/`](temporal/) has a read-only check that shows what the database would run out of first, disk or transaction IDs, and what is blocking its cleanup.
+
 **Interactive replays: <https://shanurwan.github.io/pg-pressure-lab/>**: every recorded run replayed in 3D, with a terminal to drive it and lessons built from the numbers below.
 
 ```
