@@ -6,6 +6,8 @@ The application is a small brokerage-style API in Go (pgx): account and position
 
 **Running Temporal on your own PostgreSQL?** [`temporal/`](temporal/) has a read-only check that shows what the database would run out of first, disk or transaction IDs, and what is blocking its cleanup.
 
+**Replaying a payment dead-letter queue?** [`dlq-replay/`](dlq-replay/) runs six payout workers on Kafka and PostgreSQL through provider outages and lost replies, and counts who is paid twice or never.
+
 **Interactive replays: <https://shanurwan.github.io/pg-pressure-lab/>**: every recorded run replayed in 3D, with a terminal to drive it and lessons built from the numbers below.
 
 ```

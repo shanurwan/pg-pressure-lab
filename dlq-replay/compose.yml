@@ -1,0 +1,39 @@
+services:
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 4
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xmx512m
+    healthcheck:
+      test: /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1
+      interval: 3s
+      timeout: 10s
+      retries: 20
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: drill
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 20
+  drill:
+    image: golang:1.26
+    working_dir: /src
+    volumes: [".:/src", "gocache:/go", "gobuild:/root/.cache"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    command: go run . -brokers kafka:9092 -dsn postgres://postgres:drill@postgres:5432/postgres
+volumes:
+  gocache:
+  gobuild:

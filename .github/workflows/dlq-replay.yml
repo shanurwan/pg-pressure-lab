@@ -1,0 +1,22 @@
+name: dlq-replay
+on:
+  push:
+    branches: [main]
+    paths: ["dlq-replay/**", ".github/workflows/dlq-replay.yml"]
+  pull_request:
+    paths: ["dlq-replay/**", ".github/workflows/dlq-replay.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dlq-replay
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm drill sh -c 'test -z "$(gofmt -l .)" && go vet ./... && go test ./...'
+      - run: docker compose run --rm drill go run . -brokers kafka:9092 -dsn postgres://postgres:drill@postgres:5432/postgres -seeds 1 -parallel 4 -out /tmp
