@@ -1,0 +1,41 @@
+name: standin-drill
+on:
+  push:
+    branches: [main]
+    paths: ["standin-drill/**", ".github/workflows/standin-drill.yml"]
+  pull_request:
+    paths: ["standin-drill/**", ".github/workflows/standin-drill.yml"]
+permissions:
+  contents: read
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: standin-drill
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: drill
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:drill@127.0.0.1:5432/postgres
+      TEST_DATABASE_URL: postgres://postgres:drill@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: standin-drill/go.mod
+          cache-dependency-path: standin-drill/go.sum
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+      - run: go test -race ./...
+      - run: go build -race -o bin/ ./cmd/...
+      - run: scripts/matrix.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: standin-drill/tmp/

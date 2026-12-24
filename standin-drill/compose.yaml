@@ -1,0 +1,23 @@
+# MODE=skip-if-processed docker compose up --build --abort-on-container-exit --exit-code-from drill
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: drill
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 1s
+      retries: 30
+  issuer:
+    build: .
+    entrypoint: ["/usr/local/bin/issuer"]
+    command: ["-mode", "${MODE:-final-outcome}"]
+    environment:
+      DATABASE_URL: postgres://postgres:drill@postgres:5432/postgres
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: on-failure
+  drill:
+    build: .
+    command: ["-url", "http://issuer:8080", "-name", "${MODE:-final-outcome}"]
+    depends_on: [issuer]

@@ -1,0 +1,7 @@
+tid-only         result  purchases  stand-in  twice  charged, declined  approved, not charged  wrong amount  recovery  reason
+balance-listing  PASS    50         0         0      0                  0                      0.00          0.0s      
+shared-tid       FAIL    488        0         0      0                  18                     1159.69       0.0s      18 purchases with wrong money
+down             PASS    505        216       0      0                  0                      0.00          0.0s      
+advice-repeated  PASS    505        216       0      0                  0                      0.00          0.0s      
+replies-lost     FAIL    505        182       0      73                 5                      5356.13       0.0s      78 purchases with wrong money
+originals-late   PASS    505        216       0      0                  0                      0.00          0.0s      

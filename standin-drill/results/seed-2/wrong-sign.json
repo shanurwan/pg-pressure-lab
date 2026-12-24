@@ -1,0 +1,33 @@
+{
+  "issuer": "wrong-sign",
+  "seed": 2,
+  "results": [
+    {
+      "scenario": "balance-listing",
+      "pass": false,
+      "reason": "50 of 50 cards list the wrong balance or none (sum of differences 1203.40)",
+      "purchases": 50,
+      "decided_by_stand_in": 0,
+      "approved_by_stand_in": 0,
+      "errors": {
+        "charged_twice": 0,
+        "charged_but_declined": 0,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 0.00
+      },
+      "issuer_approved_stand_in_declined": 0,
+      "issuer_declined_stand_in_approved": 0,
+      "cards_listing_wrong_balance": 50,
+      "not_a_test": false,
+      "advice_queue_peak": 0,
+      "advice_attempts": 0,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 0,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 0
+    }
+  ]
+}

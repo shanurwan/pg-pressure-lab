@@ -1,0 +1,415 @@
+{
+  "issuer": "none",
+  "seed": 1,
+  "results": [
+    {
+      "scenario": "balance-listing",
+      "pass": true,
+      "purchases": 50,
+      "decided_by_stand_in": 0,
+      "approved_by_stand_in": 0,
+      "errors": {
+        "charged_twice": 0,
+        "charged_but_declined": 0,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 0.00
+      },
+      "issuer_approved_stand_in_declined": 0,
+      "issuer_declined_stand_in_approved": 0,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 0,
+      "advice_attempts": 0,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 0,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 0
+    },
+    {
+      "scenario": "shared-tid",
+      "pass": true,
+      "purchases": 492,
+      "decided_by_stand_in": 0,
+      "approved_by_stand_in": 0,
+      "errors": {
+        "charged_twice": 0,
+        "charged_but_declined": 0,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 0.00
+      },
+      "issuer_approved_stand_in_declined": 0,
+      "issuer_declined_stand_in_approved": 0,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 0,
+      "advice_attempts": 0,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 0,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 4.787,
+      "timeline": [
+        [
+          45,
+          0
+        ],
+        [
+          46,
+          0
+        ],
+        [
+          38,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          58,
+          0
+        ],
+        [
+          34,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          43,
+          0
+        ],
+        [
+          48,
+          0
+        ],
+        [
+          34,
+          0
+        ]
+      ]
+    },
+    {
+      "scenario": "down",
+      "pass": true,
+      "purchases": 467,
+      "decided_by_stand_in": 205,
+      "approved_by_stand_in": 110,
+      "errors": {
+        "charged_twice": 0,
+        "charged_but_declined": 0,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 0.00
+      },
+      "issuer_approved_stand_in_declined": 0,
+      "issuer_declined_stand_in_approved": 0,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 205,
+      "advice_attempts": 677,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 1.009732676,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 6.303,
+      "timeline": [
+        [
+          43,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          0,
+          57
+        ],
+        [
+          0,
+          29
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          0,
+          42
+        ],
+        [
+          0,
+          38
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          37,
+          0
+        ]
+      ]
+    },
+    {
+      "scenario": "advice-repeated",
+      "pass": false,
+      "reason": "110 purchases with wrong money",
+      "purchases": 467,
+      "decided_by_stand_in": 205,
+      "approved_by_stand_in": 110,
+      "errors": {
+        "charged_twice": 110,
+        "charged_but_declined": 0,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 2496.66
+      },
+      "issuer_approved_stand_in_declined": 0,
+      "issuer_declined_stand_in_approved": 0,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 205,
+      "advice_attempts": 845,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 1.040515372,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 33.329,
+      "timeline": [
+        [
+          43,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          0,
+          57
+        ],
+        [
+          0,
+          29
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          0,
+          42
+        ],
+        [
+          0,
+          38
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          37,
+          0
+        ]
+      ]
+    },
+    {
+      "scenario": "replies-lost",
+      "pass": false,
+      "reason": "172 purchases with wrong money",
+      "purchases": 467,
+      "decided_by_stand_in": 167,
+      "approved_by_stand_in": 92,
+      "errors": {
+        "charged_twice": 115,
+        "charged_but_declined": 57,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 11423.80
+      },
+      "issuer_approved_stand_in_declined": 55,
+      "issuer_declined_stand_in_approved": 5,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 57,
+      "advice_attempts": 167,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 1.007585666,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 2.252,
+      "timeline": [
+        [
+          43,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          0,
+          57
+        ],
+        [
+          0,
+          29
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          0,
+          42
+        ],
+        [
+          38,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          37,
+          0
+        ]
+      ]
+    },
+    {
+      "scenario": "originals-late",
+      "pass": false,
+      "reason": "162 purchases with wrong money",
+      "purchases": 467,
+      "decided_by_stand_in": 205,
+      "approved_by_stand_in": 110,
+      "errors": {
+        "charged_twice": 100,
+        "charged_but_declined": 62,
+        "approved_not_charged": 0,
+        "other": 0,
+        "accounts_off": 0,
+        "wrong_amount": 11802.40
+      },
+      "issuer_approved_stand_in_declined": 62,
+      "issuer_declined_stand_in_approved": 10,
+      "cards_listing_wrong_balance": 0,
+      "not_a_test": false,
+      "advice_queue_peak": 57,
+      "advice_attempts": 205,
+      "advices_given_up": 0,
+      "late_deliveries_failed": 0,
+      "advice_drain_seconds_after_window": 2.01537016,
+      "recovery_seconds": 0,
+      "live_answer_p99_ms_outside_window": 4.749,
+      "timeline": [
+        [
+          43,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          0,
+          57
+        ],
+        [
+          0,
+          29
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          0,
+          42
+        ],
+        [
+          0,
+          38
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          37,
+          0
+        ]
+      ]
+    }
+  ]
+}

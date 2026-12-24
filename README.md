@@ -4,9 +4,14 @@ Reproducible drills for the ways a busy PostgreSQL behind an API gets into troub
 
 The application is a small brokerage-style API in Go (pgx): account and position reads, order placement that locks the account row, and one deliberately expensive report. It runs behind PgBouncer in transaction mode, on PostgreSQL 17 seeded with 200,000 accounts, 2 million positions and 20 million orders.
 
-**Running Temporal on your own PostgreSQL?** [`temporal/`](temporal/) has a read-only check that shows what the database would run out of first, disk or transaction IDs, and what is blocking its cleanup.
+**The drills ask two questions:**
 
-**Replaying a payment dead-letter queue?** [`dlq-replay/`](dlq-replay/) runs six payout workers on Kafka and PostgreSQL through provider outages and lost replies, and counts who is paid twice or never.
+| | Drills |
+|---|---|
+| **Does the API stay up?** | [Batch job](#batch-job-against-live-traffic), [schema change](#schema-changes-on-hot-tables), [retries](#clients-retrying-into-a-short-outage), [forgotten transaction](#a-forgotten-transaction-holds-back-vacuum), [32-bit column](#a-32-bit-column-pointing-at-a-64-bit-key), [hot row](#every-order-on-one-account-row), [slow query](#one-slow-query-in-a-shared-pool). The rest of this page. |
+| **Is the money right afterwards?** | [`standin-drill/`](standin-drill/): a card issuer comes back after an outage. Who is charged twice?<br>[`dlq-replay/`](dlq-replay/): a payment dead-letter queue is replayed. Who is paid twice, or never? |
+
+**Running Temporal on your own PostgreSQL?** [`temporal/`](temporal/) has a read-only check that shows what the database would run out of first, disk or transaction IDs, and what is blocking its cleanup.
 
 **Interactive replays: <https://shanurwan.github.io/pg-pressure-lab/>**: every recorded run replayed in 3D, with a terminal to drive it and lessons built from the numbers below.
 
@@ -297,6 +302,8 @@ cmd/sitedata  builds site/data from results/
 internal/runs reading runs: tables, timelines, first signals
 site/         the interactive replays (GitHub Pages)
 deploy/       compose file, schema, seed, PgBouncer config
+standin-drill/ card payments after stand-in: own module, own compose file
+dlq-replay/   replaying a payment dead-letter queue: own module, own compose file
 scripts/lab   the driver: rounds are defined at the top
 results/      recorded runs
 ```
