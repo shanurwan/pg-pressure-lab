@@ -3,177 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Validator failover drills</title>
-<meta name="description" content="Replay recorded failovers of Ethereum validators on Web3Signer and a replicated PostgreSQL slashing database, and see which ones would get validators slashed.">
-<meta property="og:title" content="Your validator site is down. Is it safe to start the backup?">
-<meta property="og:description" content="Nine recorded failover drills with Web3Signer and PostgreSQL, epoch by epoch.">
+<title>Validator failover drills | pg-pressure-lab</title>
+<meta name="description" content="Recorded failovers of Ethereum validators on Web3Signer and a replicated PostgreSQL slashing database, epoch by epoch, with the recovery procedure that avoided slashing.">
+<meta property="og:title" content="Validator failover drills">
+<meta property="og:description" content="Nine recorded failovers with Web3Signer and PostgreSQL, epoch by epoch.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 11l5 5-5 5M16 21h7' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>try{const t=JSON.parse(localStorage.getItem("pgpl-theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#fff,#0b0f17);--band:light-dark(#1e1b4b,#15133a);--panel:light-dark(#f4f5f8,#131a27);--line:light-dark(#d0d5dd,#2b3446);
---ink:light-dark(#101828,#e6e9ef);--soft:light-dark(#475467,#a5afc0);--accent:light-dark(#4f46e5,#a5b4fc);
---ok:light-dark(#0f766e,#2dd4bf);--okbg:light-dark(#ccf1ea,#103c39);--bad:light-dark(#be123c,#fb7185);--badfill:light-dark(#e11d48,#f43f5e);--badbg:light-dark(#ffe1e7,#4a1424);
---warn:light-dark(#92400e,#fbbf24);--warnbg:light-dark(#feecc4,#422c0b);--off:light-dark(#e4e7ec,#222b3b)}
+--bg:light-dark(#fff,#0f1318);--sub:light-dark(#f7f8fa,#151a21);--line:light-dark(#dfe3e8,#2a313b);--strong:light-dark(#b8c0ca,#465160);
+--ink:light-dark(#161b22,#e8ebef);--soft:light-dark(#57606c,#a0a9b5);--accent:light-dark(#1d4ed8,#8fb1ff);--sel:light-dark(#eff4ff,#1a2438);
+--sign:light-dark(#d9e4f7,#24375a);--signink:light-dark(#1e3a6e,#cfdffc);--ref:light-dark(#f8e8c6,#46360f);--refink:light-dark(#6b4700,#f5d58a);
+--bad:light-dark(#b42318,#ff9288);--badfill:light-dark(#c4320a,#c23a22);--ok:light-dark(#116149,#6bd3ae)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.band{padding-inline:max(5vw,16px,calc((100vw - 1180px)/2))}
-a{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
-h2{font-size:clamp(24px,2.8vw,32px);line-height:1.15;letter-spacing:-.015em}h3{font-size:16px}
-.top{background:var(--band);color:#fff;padding-block:22px 30px}.top a{color:#c7d2fe}.top nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin-bottom:22px}
-.top p{margin-top:12px;color:#d9dcf5;max-width:75ch}
-.lead{color:var(--soft);max-width:72ch;margin-block:10px 22px}
-.tool{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
-fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;font-size:14px;color:var(--soft);padding:0 0 6px}
-.pick{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:7px 10px;border-radius:8px;font-size:15px;line-height:1.35;cursor:pointer}
-.pick:hover{background:var(--panel)}.pick:has(:checked){background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:500}
-.pick input{margin:0;width:18px;height:18px;accent-color:var(--accent)}.n{font-weight:600;font-variant-numeric:tabular-nums}
-.good{color:var(--ok)}.bad{color:var(--bad)}.meh{color:var(--warn)}
-#big{font-size:clamp(28px,3.6vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.02em}#why{margin-top:8px;max-width:70ch}
-.sites{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,120px) minmax(0,1fr);margin:20px 0 14px;align-items:center}
-.site{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:112px}.site.dead{border-style:dashed;color:var(--soft)}
-.site b{display:block}.site span{display:block;font-size:14px;color:var(--soft)}.site .s{color:var(--ink);font-weight:600;font-size:15px;margin-top:4px}
-.link{text-align:center;font-size:13px;color:var(--soft)}.link i{display:block;height:3px;background:var(--ok);margin-bottom:6px}.link.cut i{background:repeating-linear-gradient(90deg,var(--badfill) 0 8px,transparent 8px 18px)}
-.site .s.good{color:var(--ok)}.site .s.meh{color:var(--warn)}
-.one .sites{grid-template-columns:minmax(0,1fr)}.one .link,.one #sb{display:none}
-#dots{display:grid;grid-template-columns:repeat(40,minmax(0,1fr));gap:3px}#dots i{aspect-ratio:1;border-radius:2px;background:var(--off)}
-#dots.few{grid-template-columns:repeat(8,minmax(0,34px));gap:6px}
-#dots i.signed{background:var(--ok)}#dots i.refused{background:var(--warn)}#dots i.double{background:var(--badfill)}
-#now{font-size:14px;margin:8px 0 14px;min-height:44px}
-.bar{display:flex;align-items:center;gap:14px;margin-bottom:12px}.bar input{flex:1;accent-color:var(--accent);height:44px;margin:0}
-button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:light-dark(#4f46e5,#6366f1);color:#fff;cursor:pointer}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.scroll{overflow-x:auto}table{border-collapse:separate;border-spacing:3px;width:100%}th{font-weight:500;font-size:13px;color:var(--soft);text-align:center}th[scope=row]{text-align:left;white-space:nowrap;padding-right:8px}
-#line{min-width:620px}#line td{height:42px;text-align:center;font-size:13px;border-radius:5px;background:var(--off);line-height:1.15;cursor:pointer}
-#line .signed{background:var(--okbg);color:var(--ok)}#line .refused{background:var(--warnbg);color:var(--warn)}#line .silent{color:var(--soft)}#line .double{background:var(--badfill);color:#fff;font-weight:600}
-#line .future{opacity:.45}#line th.cur{color:var(--ink);font-weight:700}
-.alt{background:var(--panel)}
-#alerts{border-spacing:0}#alerts th,#alerts td{padding:13px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:15px}#alerts thead th{font-weight:600;color:var(--ink)}#alerts th[scope=row]{white-space:normal;color:var(--ink);width:31%}#alerts td b{display:block}#alerts td span,#alerts th span{color:var(--soft);font-size:14px;font-weight:400}
-code,pre{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.88em}code{overflow-wrap:anywhere}
-.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}ol{margin:0;padding-left:22px}li{margin-bottom:10px}
-.calc{background:var(--panel);border-radius:12px;padding:20px}.calc label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-weight:500;padding-block:6px 12px}.calc input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
-pre{background:#0b1020;color:#e5e9f2;border-radius:8px;padding:14px;margin:12px 0;overflow-x:auto;font-size:14px;line-height:1.6}
-.calc p{font-size:15px}.calc p+p{margin-top:8px}.note{color:var(--soft)}ul{margin:0;padding-left:20px;max-width:80ch}ul li{margin-bottom:6px}
-@media(max-width:900px){.tool,.run{grid-template-columns:minmax(0,1fr)}.out{order:-1}}
-@media(max-width:600px){#dots{grid-template-columns:repeat(25,minmax(0,1fr))}.site{padding:10px;min-height:126px}.sites{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}
-#alerts thead{display:none}#alerts tr{display:block;padding-block:12px;border-bottom:1px solid var(--line)}#alerts th[scope=row],#alerts td{display:block;width:auto;border:0;padding:4px 0}#alerts td::before{content:attr(data-l) ": ";color:var(--soft)}#alerts td b{display:inline}#alerts td span{display:block}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin-inline:auto;padding-inline:24px}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}h1,h2,h3{font-weight:600}h1{font-size:32px;line-height:1.2;letter-spacing:-.015em}h2{font-size:20px;line-height:1.35;letter-spacing:-.005em}h3{font-size:15px}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}.soft{color:var(--soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;font-size:14px}
+.top a{color:var(--soft);text-decoration:none}.top a:hover{color:var(--ink);text-decoration:underline}.top b{font-weight:500}.top i{font-style:normal;color:var(--strong);margin-inline:8px}
+.head{padding-block:44px 32px}.head p{margin-top:10px;max-width:760px;font-size:16px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr)}
+.panel{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.runs{border-right:1px solid var(--line);background:var(--sub);padding-bottom:12px}
+.runs h3{font-size:13px;color:var(--soft);font-weight:500;padding:16px 20px 6px}
+.runs button{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:40px;align-items:center;padding:8px 20px 8px 18px;border:0;border-left:2px solid transparent;background:none;color:var(--ink);font:inherit;font-size:14px;line-height:1.4;text-align:left;cursor:pointer}
+.runs button:hover{background:var(--line)}.runs button[aria-pressed=true]{background:var(--bg);border-left-color:var(--accent);font-weight:500}.runs button:focus-visible{outline-offset:-2px}
+.runs span:last-child,.num{font-variant-numeric:tabular-nums}.runs span:last-child{color:var(--soft);flex:none}.runs .bad{color:var(--bad)!important;font-weight:500}
+.mpick{display:none}.main>*{padding:22px 24px}.main>*+*:not(.mpick+*){border-top:1px solid var(--line)}
+#why{margin-top:6px;color:var(--soft);max-width:680px;min-height:46px}
+.main>dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0}dl div{padding:16px 24px;border-left:1px solid var(--line)}dl div:first-child{border:0}
+dt{font-size:13px;color:var(--soft)}dd{font-size:24px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums}dd.bad{color:var(--bad)}dd small{font-size:14px;font-weight:400;color:var(--soft)}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;min-height:32px}
+.arch{display:grid;grid-template-columns:84px minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1.25fr);align-items:center}
+.arch h4{margin:0;font-size:14px;font-weight:500}.node{border:1px solid var(--strong);border-radius:4px;padding:9px 12px;min-height:60px;background:var(--bg)}.node b{display:block;font-weight:500;font-size:14px}.node span{display:block;font-size:13px;color:var(--soft);line-height:1.4}
+.node.off{border-style:dashed;border-color:var(--line);background:var(--sub)}.node.off b{color:var(--soft)}.wire{height:1px;background:var(--strong);position:relative}.wire::after{content:"";position:absolute;right:0;top:-3px;border-left:6px solid var(--strong);border-block:3.5px solid transparent}.wire.off{background:none;border-top:1px dashed var(--strong)}.wire.off::after{display:none}
+.rep{grid-column:6;height:44px;margin-left:24px;border-left:1px solid var(--strong);display:flex;align-items:center;padding-left:12px;font-size:13px;color:var(--soft)}.rep.cut{border-left:1px dashed var(--bad);color:var(--bad)}
+.span{grid-row:1/4}.gap{grid-column:1/3;height:16px}
+.ctl{display:flex;gap:6px}.ctl button,.copy{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:36px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 13px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}.ctl button:hover{border-color:var(--strong)}.ctl svg{width:12px;height:12px;fill:currentColor}#play{min-width:82px}
+.scroll{overflow-x:auto}.time{display:grid;grid-template-columns:104px repeat(var(--n),minmax(48px,1fr));position:relative;font-size:13px;row-gap:6px}
+.time>*{grid-row:var(--r)}.lab{grid-column:1;align-self:center;color:var(--soft);position:sticky;left:0;background:var(--bg);z-index:2;height:100%;display:flex;align-items:center}
+.ev{color:var(--soft);border-left:1px solid var(--strong);padding-left:6px;white-space:nowrap;line-height:18px;align-self:end}
+.ep{border:0;border-bottom:1px solid var(--line);background:none;color:var(--soft);font:400 13px "IBM Plex Mono",monospace;height:32px;cursor:pointer;padding:0;z-index:1}.ep:hover{color:var(--ink)}.ep[aria-current]{color:var(--accent);font-weight:500;border-bottom:2px solid var(--accent)}
+.cur{grid-row:2/6;background:var(--sel)}.seg{height:32px;border-radius:3px;display:flex;align-items:center;padding-inline:9px;margin-inline:1px;white-space:nowrap;overflow:hidden;z-index:1}
+.seg.signed{background:var(--sign);color:var(--signink)}.seg.refused{background:var(--ref);color:var(--refink)}.seg.silent{border:1px dashed var(--strong);color:var(--soft)}.seg.none{color:var(--soft);border:1px solid var(--line)}
+.dbl{height:32px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;color:var(--soft);z-index:1;margin-inline:1px}.dbl.hit{background:var(--badfill);color:#fff;border-radius:3px;font-weight:500}
+#now{margin-top:14px;font-size:14px;color:var(--soft);min-height:22px}
+.row{margin-top:56px;padding-top:28px;border-top:1px solid var(--line);column-gap:0}.row>:first-child{padding-right:36px}.row>:first-child p{margin-top:8px;font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px}th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line);font-weight:400}thead th{padding-top:0;font-size:13px;color:var(--soft);border-color:var(--strong)}th:first-child{width:37%}tbody th{font-weight:500}tbody th span,td span{display:block;color:var(--soft);font-size:13px;font-weight:400}td.bad{color:var(--bad);font-weight:500}td.ok{color:var(--ok)}
+.best th,.best td{background:var(--sub)}
+.steps{list-style:none;counter-reset:s}.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);padding-block:12px;border-bottom:1px solid var(--line)}.steps li:first-child{padding-top:0}.steps li::before{content:counter(s);color:var(--soft);font-variant-numeric:tabular-nums}.steps b{font-weight:500}.steps span{color:var(--soft)}
+.calc{margin-top:24px;border:1px solid var(--line);border-radius:6px;padding:20px 24px}.calc label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.calc input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+pre{margin:10px 0 14px;background:var(--sub);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:13px;line-height:1.6;overflow-x:auto}.calc p{font-size:14px}.calc p+p{margin-top:6px}
+.limits{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;font-size:14px;color:var(--soft)}.limits b{display:block;color:var(--ink);font-weight:500}
+footer{margin-top:56px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}footer .wrap{padding-block:20px 32px}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}.runs{display:none}.mpick{display:block;background:var(--sub);border-bottom:1px solid var(--line)}.mpick label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}.mpick select{width:100%;height:44px;border:1px solid var(--strong);border-radius:4px;background:var(--bg);color:var(--ink);font:16px "IBM Plex Sans",system-ui,sans-serif;padding:0 10px}.row>:first-child{padding:0 0 20px}}
+@media(max-width:640px){.wrap{padding-inline:16px}h1{font-size:26px}.head{padding-block:28px 24px}.main>*{padding:18px 16px}.main>dl{padding:0}dl div{padding:12px 8px 12px 16px}.top .wrap{font-size:13px;white-space:nowrap}.top i{margin-inline:5px}.full{display:none}dd{font-size:19px}dd small{display:block;font-size:12px}dt{font-size:12px;line-height:1.35;min-height:32px}
+.arch{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1.15fr)}.arch h4{grid-column:1/-1;padding-bottom:6px}.node{padding:8px;height:100%;min-height:84px}.node b{font-size:13px}.node span{font-size:12px}.rep{grid-column:5;margin-left:14px;height:40px}.arch.one{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1.15fr)}.gap{display:none}
+.time{grid-template-columns:88px repeat(var(--n),minmax(52px,1fr))}.limits{grid-template-columns:minmax(0,1fr)}
+table{table-layout:auto}thead{display:none}tbody tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}tbody th,tbody td{display:grid;border:0;padding:3px 0;width:auto!important}tbody th{padding-bottom:8px}tbody td{grid-template-columns:120px minmax(0,1fr)}td::before{content:attr(data-l);color:var(--soft);font-weight:400;grid-row:span 2}.calc{padding:16px}}
 </style>
 </head>
 <body>
-<header class="band top">
-<nav><a href="../">pg-pressure-lab</a><a href="https://github.com/shanurwan/pg-pressure-lab/tree/main/signer-failover">Code, method and raw results</a></nav>
-<h1>Your validator site is down. Is it safe to start the backup?</h1>
-<p>Nine recorded lab runs with Web3Signer and its PostgreSQL slashing database, prompted by stakefish's public reports on its <a href="https://research.lido.fi/t/11690">May</a> and <a href="https://research.lido.fi/t/11942">August 2026</a> outages. An independent project; it does not describe what stakefish runs today.</p>
-</header>
-<main>
-<section class="band" aria-labelledby="big">
-<div class="tool">
-<form id="picks" aria-label="Choose a recorded run"></form>
-<div class="out" id="out">
-<div aria-live="polite"><h2 id="big"></h2><p id="why"></p></div>
-<div class="sites"><div class="site" id="sa"></div><div class="link" id="lk"></div><div class="site" id="sb"></div></div>
-<div id="dots" role="img"></div><p id="now"></p>
-<div class="bar"><button type="button" id="play">Replay</button><input type="range" id="at" min="0" step="1" aria-label="Epoch"></div>
-<div class="scroll"><table id="line"></table></div>
-</div>
+<header class="top"><div class="wrap"><div><a href="../">pg-pressure-lab</a><i>/</i><b>Signer failover</b></div><a href="https://github.com/shanurwan/pg-pressure-lab/tree/main/signer-failover">Source<span class="full"> and raw results</span></a></div></header>
+<main class="wrap">
+<div class="head"><h1>Validator failover drills</h1>
+<p>When a validator site goes down, starting the backup too early can get validators slashed. These nine recorded lab runs show when it is safe, using Web3Signer and its PostgreSQL slashing database.</p></div>
+
+<section class="panel grid" aria-label="Recorded runs">
+<nav class="runs" id="runs" aria-label="Runs"></nav>
+<div class="main">
+<div class="mpick"><label for="pick">Recorded run</label><select id="pick"></select></div>
+<div aria-live="polite"><h2 id="name"></h2><p id="why"></p></div>
+<dl id="kpi"></dl>
+<div><div class="sec"><h3 id="when"></h3></div><div id="arch"></div></div>
+<div><div class="sec"><h3>Votes by epoch</h3><div class="ctl"><button type="button" id="prev" aria-label="Previous epoch"><svg viewBox="0 0 12 12"><path d="M9 1v10L3 6z"/></svg></button><button type="button" id="play"></button><button type="button" id="next" aria-label="Next epoch"><svg viewBox="0 0 12 12"><path d="M3 1v10l6-5z"/></svg></button></div></div>
+<div class="scroll" id="sc"><div class="time" id="time"></div></div><p id="now" aria-live="polite"></p></div>
 </div>
 </section>
-<section class="band alt"><h2>The tunnel to the signer is down. Which alert tells you?</h2>
-<p class="lead">Measured on Debian 12 with WireGuard, node_exporter and Prometheus. The obvious rule fires on a healthy tunnel, then goes quiet when the tunnel disappears.</p>
-<table id="alerts"><thead><tr><th scope="col">Check</th><th scope="col">Tunnel healthy</th><th scope="col">wg0 gone</th><th scope="col">Signer hung</th></tr></thead><tbody></tbody></table>
-</section>
-<section class="band"><h2>If the signer is lost, do these in order</h2>
-<p class="lead">If the signer and its database are still up, skip this: start the backup client against that same signer, with protection on.</p>
-<div class="run"><ol>
-<li><strong>Prove the old site is off, and will stay off</strong> when power or network returns: disable boot, remove its keys, or cut its access to them. If you can't prove it, do not start the backup.</li>
-<li><strong>Promote the replica.</strong></li>
-<li><strong>Raise the low watermark</strong> using the epoch read after step 1.</li>
-<li><strong>Check the count.</strong> The number of validators it reports must equal your key count. A key added after replication stopped is not covered.</li>
-<li><strong>Start the signer, then the client.</strong> Never restart the old site on its old database; rebuild it from the new primary.</li>
-</ol>
-<div class="calc"><h3>Watermark for Ethereum mainnet, right now</h3>
-<label for="off"><input type="checkbox" id="off"><span>The old site is confirmed off and will stay off</span></label>
-<div id="cmd" aria-live="polite"></div></div></div>
-</section>
-<section class="band alt"><h2 style="margin-bottom:16px">What this does not show</h2>
-<ul><li>The two sites are forced to vote for different heads. That is the worst case, not a typical day.</li>
-<li>There is no Ethereum network. Requests go straight to Web3Signer 26.12.0, with throwaway keys and compressed epochs.</li>
-<li>Attestations only. Block proposals were not tested.</li>
-<li>Everything ran on one host, so timings are not production figures.</li></ul></section>
+
+<section class="row grid"><div><h2>Detecting a lost tunnel</h2><p>Four checks against a WireGuard tunnel to the signer. Measured on Debian 12 with node_exporter and Prometheus.</p></div>
+<table id="alerts"><thead><tr><th scope="col">Check</th><th scope="col">Tunnel healthy</th><th scope="col">Interface gone</th><th scope="col">Signer hung</th></tr></thead><tbody></tbody></table></section>
+
+<section class="row grid"><div><h2>Recovery procedure</h2><p>For when the signer is lost. If the signer and its database are still up, start the backup client against that same signer instead, with protection on.</p></div>
+<div><ol class="steps">
+<li><div><b>Prove the old site is off and will stay off</b> <span>when power or network returns. Disable boot, remove its keys, or cut its access to them. Without proof, do not start the backup.</span></div></li>
+<li><div><b>Promote the replica.</b></div></li>
+<li><div><b>Raise the low watermark</b> <span>using the current epoch, read after step 1.</span></div></li>
+<li><div><b>Check the validator count.</b> <span>It must equal your key count. A key added after replication stopped is not covered.</span></div></li>
+<li><div><b>Start the signer, then the client.</b> <span>Rebuild the old site from the new primary. Never restart it on its old database.</span></div></li></ol>
+<div class="calc"><h3>Watermark command for Ethereum mainnet</h3><label for="off"><input type="checkbox" id="off">The old site is confirmed off and will stay off</label><div id="cmd" aria-live="polite"></div></div></div></section>
+
+<section class="row grid"><div><h2>Scope and limits</h2></div>
+<ul class="limits"><li><b>Worst case by design</b>The two sites are forced to vote for different heads, which is not a typical day.</li><li><b>No live network</b>Requests go straight to Web3Signer 26.12.0, with throwaway keys and compressed epochs.</li><li><b>Attestations only</b>Block proposals were not tested.</li><li><b>Single host</b>Timings are not production figures.</li></ul></section>
 </main>
+<footer><div class="wrap">Prompted by stakefish's public reports on its <a href="https://research.lido.fi/t/11690">May</a> and <a href="https://research.lido.fi/t/11942">August 2026</a> outages. An independent project that does not describe what stakefish runs today.</div></footer>
 <script src="data.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i), R=DRILL.runs;
-const M=[["The signer is still up",[
-["shared-on","Second client joins the same signer","Both clients ask one signer to vote for different heads. It signs the first request and refuses the second, every time."],
-["shared-off","Same, with slashing protection off","The control run. With protection off, the signer signs both votes for every duty."]]],
-["Signer lost, asynchronous replica",[
-["async-healthy-crash","Replica up to date, start at once","The replication link was healthy until the crash, so the replica already held the last vote and the backup refused to contradict it."],
-["async-old-site-dead","Replica 3 epochs behind, start at once","The old site voted after the link broke. The replica never saw those votes, so the backup signed a second, different vote in the same epoch."],
-["async-old-site-alive","Replica behind, old site still running","Neither site can see the other's votes. Both keep signing, and every epoch adds another double vote."],
-["async-dead-watermark","Replica behind, old site off, watermark raised","Same stale replica, but the backup is told to refuse anything the old site could already have signed. It misses two epochs, then signs for every key."]]],
-["Signer lost, synchronous replica",[
-["sync-old-site-alive","Link cut, old site left running","The old site can't finish a vote without the replica, so it goes silent as soon as the link breaks. The cost: any link failure stops it from voting."],
-["sync-old-primary-restarted-8-keys","Old database restarted, vote retried (8 keys)","A vote waiting for the replica is already saved on the old database. After a restart the signer finds it there, treats the retry as a repeat and signs. The replica never saw it."],
-["sync-old-primary-restarted-200-keys","Same, with 200 keys","Ten votes were stranded the same way, but other waiting votes held the signer's database connections, so no retry got through. That is luck, not protection."]]]];
+const $=i=>document.getElementById(i),R=DRILL.runs;
+const M=[["Signer still running",[
+["shared-on","Shared signer","Two clients ask the same signer to vote for different heads. It signs the first request and refuses the second, every time."],
+["shared-off","Shared signer, protection off","Control run. With slashing protection off, the signer signs both votes for every duty."]]],
+["Asynchronous replica",[
+["async-healthy-crash","Replica up to date","The link was healthy until the crash, so the replica already held the last vote and the backup refused to contradict it."],
+["async-old-site-dead","Replica 3 epochs behind","The old site kept voting after the link broke. The replica never saw those votes, so the backup signed different ones for the same epoch."],
+["async-old-site-alive","Behind, old site running","Neither site can see the other's votes. Both keep signing, and every epoch adds another conflict."],
+["async-dead-watermark","Behind, watermark raised","The same stale replica, with the old site off. The backup is told to refuse anything the old site could already have signed. It refuses two epochs, then signs for every key."]]],
+["Synchronous replica",[
+["sync-old-site-alive","Link cut, old site running","The old site cannot finish a vote without the replica, so it stops as soon as the link breaks. The cost is that any link failure stops it voting."],
+["sync-old-primary-restarted-8-keys","Old DB restarted, 8 keys","A vote waiting for the replica is already saved on the old database. After a restart, the signer treats the retry as a repeat and signs it. The replica never saw that vote."],
+["sync-old-primary-restarted-200-keys","Old DB restarted, 200 keys","Ten votes were stranded the same way, but other waiting votes held the signer's database connections, so no retry got through. This is luck, not protection."]]]];
 const T={};M.forEach(g=>g[1].forEach(x=>T[x[0]]=x));
-$("picks").innerHTML=M.map(g=>`<fieldset><legend>${g[0]}</legend>${g[1].map(([k,t])=>`<label class="pick"><input type="radio" name="run" value="${k}"><span>${t}</span><span class="n ${R[k].slashable?"bad":k.endsWith("200-keys")?"meh":"good"}" aria-label="${R[k].slashable} of ${R[k].keys} slashable">${R[k].slashable}/${R[k].keys}</span></label>`).join("")}</fieldset>`).join("");
+$("runs").innerHTML=M.map(g=>`<h3>${g[0]}</h3>`+g[1].map(([k,t])=>`<button type="button" data-k="${k}"><span>${t}</span><span class="${R[k].slashable?"bad":""}" aria-label="${R[k].slashable} of ${R[k].keys} slashable">${R[k].slashable} / ${R[k].keys}</span></button>`).join("")).join("");
+$("pick").innerHTML=M.map(g=>`<optgroup label="${g[0]}">${g[1].map(([k,t])=>`<option value="${k}">${t} (${R[k].slashable} / ${R[k].keys})</option>`).join("")}</optgroup>`).join("");
 let id,i,timer;
-const isShared=()=>id.startsWith("shared"), cutAt=()=>id==="async-healthy-crash"?99:id.includes("restarted")?0:-2;
-const kind=l=>!l?"":l.signed?"signed":l.refused?"refused":"silent";
-const word={signed:"Signed",refused:"Refused",silent:"No reply","":"Off"};
-const rel=t=>t===0?"Failover":(t>0?"+":"−")+Math.abs(t);
-function site(el,name,l,state,db,dead){el.className="site"+(dead?" dead":"");el.innerHTML=`<b>${name}</b><span class="s ${{signed:"good",refused:"meh"}[state[0]]||""}">${state[1]}</span><span>${db}</span>`}
+const shared=()=>id.startsWith("shared"),restart=()=>id.includes("restarted"),cutAt=()=>id==="async-healthy-crash"?99:restart()?0:-2;
+const kind=l=>!l?"none":l.signed?"signed":l.refused?"refused":"silent";
+const ep=t=>shared()?String(t):t?"E"+(t>0?"+":"−")+Math.abs(t):"E";
+const node=(n,s,off)=>`<div class="node${off?" off":""}"><b>${n}</b><span>${s}</span></div>`,wire=off=>`<div class="wire${off?" off":""}"></div>`;
+function arch(s){
+if(shared()){const on=id==="shared-on";return`<div class="arch one"><h4>Client A</h4>${node("Validator client","Votes for head A")}${wire()}<div class="span1">${node("Web3Signer",on?"Signs one, refuses one":"Signs both")}</div>${wire()}${node("PostgreSQL",on?"Shared slashing database":"Protection off",!on)}<div class="rep" style="visibility:hidden"></div><h4>Client B</h4>${node("Validator client","Votes for head B")}${wire()}<div class="same soft" style="grid-column:span 3;padding-left:12px;font-size:13px">Same signer and database as client A</div></div>`}
+const t=s.t,ka=kind(s.a),kb=kind(s.b),off=!s.a,sync=id.startsWith("sync"),cut=t>=cutAt();
+const last=R[id].steps.slice(0,i+1).filter(x=>x.a&&x.a.signed).pop().t,seen=Math.min(last,cutAt()-1);
+const dies=t===0&&["async-healthy-crash","async-old-site-dead","async-dead-watermark"].includes(id);
+const S={signed:"Signing",refused:"Refusing votes",silent:"No reply",none:"Offline"};
+return`<div class="arch"><h4>Old site</h4>${node("Validator client",off?"Stopped":dies?"Voted, then lost":"Voting",off)}${wire(off)}${node("Web3Signer",dies?"Signed, then lost":restart()&&off?"No longer used":S[ka],off)}${wire(off)}${node("PostgreSQL primary",off&&!restart()?"Lost with the site":sync&&ka==="silent"?"Waiting for the replica":"Votes up to "+ep(last),off)}
+<div class="rep${cut?" cut":""}">${cut?"Replication cut":off?"Replication ended":sync?"Synchronous replication":"Asynchronous replication"}</div>
+<h4>Backup site</h4>${node("Validator client",s.b?"Voting":"Standby",!s.b)}${wire(!s.b)}${node("Web3Signer",s.b?S[kb]:"Standby",!s.b)}${wire(!s.b)}${node(s.b?"PostgreSQL, promoted":"PostgreSQL replica","Old site's votes up to "+ep(seen))}</div>`}
+const word={signed:"Signed",refused:"Refused",silent:"No reply"};
+function lane(st,key,row,name){const out=[];st.forEach((s,j)=>{const k=kind(s[key]),l=out[out.length-1];l&&l.k===k?l.n++:out.push({k,j,n:1})});
+return`<div class="lab" style="--r:${row}">${name}</div>`+out.map(o=>`<div class="seg ${o.k}" style="--r:${row};grid-column:${o.j+2}/span ${o.n}">${word[o.k]||(key==="b"?"Standby":restart()?"Not used":"Offline")}</div>`).join("")}
 function draw(){
-const r=R[id],s=r.steps[i],sh=isShared(),n=r.keys,t=s.t,so=r.steps.slice(0,i+1).reduce((a,x)=>a+x.double,0),cut=!sh&&t>=cutAt();
-$("out").classList.toggle("one",sh);
-if(sh){const on=id==="shared-on";site($("sa"),"One signer, two clients",s.a,["signed",on?"Signs the first vote, refuses the second":"Signs both votes"],on?"Slashing database: one, shared by both clients":"Slashing protection: off")}
-else{
-const k=kind(s.a),old=!s.a,say={signed:"Signing",refused:"Refusing",silent:"Can't sign: no reply"},sync=id.startsWith("sync");
-const dies=s.a&&t===0&&["async-healthy-crash","async-old-site-dead","async-dead-watermark"].includes(id);
-const last=r.steps.slice(0,i+1).filter(x=>x.a&&x.a.signed).pop().t, e=x=>x===0?"the failover epoch":"epoch "+rel(x);
-site($("sa"),"Old site",s.a,[k,old?(id.includes("restarted")?"No longer voting":"Off"):dies?"Voted, then went down":say[k]],old?(id.includes("restarted")?"Its database was restarted":"Its database went down with it"):sync&&k==="silent"?"Votes wait for the replica":"Its database has votes up to "+e(last),old);
-const lim=Math.min(last,cutAt()-1);
-site($("sb"),"Backup site",s.b,[kind(s.b),s.b?{signed:"Signing",refused:"Refusing: could be a double vote"}[kind(s.b)]:"Standing by"],"Replica got the old site's votes up to "+e(lim));
-$("lk").className="link"+(cut||old?" cut":"");$("lk").innerHTML=`<i></i>${cut?"Link cut":old?"Old site gone":"Replicating"}`}
-const cls=s.double?"double":(kind(s.a)==="signed"||kind(s.b)==="signed")?"signed":(kind(s.b)==="refused")?"refused":"";
-const hit=s.double||0;$("dots").className=n<50?"few":"";
-$("dots").innerHTML=Array.from({length:n},(_,j)=>`<i class="${hit&&j>=hit?"signed":cls}"></i>`).join("");
-const what=s.double?`${s.double} of ${n} validators signed two different votes in this epoch.`:cls==="signed"?`All ${n} validators signed one vote in this epoch.`:`No validator signed in this epoch. Missed votes, but nothing slashable.`;
-$("dots").setAttribute("aria-label",what);
-$("now").innerHTML=`<strong>${sh?"Epoch "+t+" of 6":t===0?"Failover epoch":"Epoch "+rel(t)}.</strong> ${what}${so?` <span class="bad">${so.toLocaleString("en")} double ${so===1?"vote":"votes"} so far.</span>`:""}`;
-$("at").max=r.steps.length-1;$("at").value=i;$("at").setAttribute("aria-valuetext",sh?"epoch "+t:rel(t));
-const row=(name,key)=>`<tr><th scope="row">${name}</th>${r.steps.map((x,j)=>{const k=kind(x[key]),d=x.double;return`<td data-i="${j}" class="${d?"double":k}${j>i?" future":""}">${!x[key]&&key==="b"?"Standby":word[k]}</td>`}).join("")}</tr>`;
-$("line").innerHTML=`<thead><tr><th>Epoch</th>${r.steps.map((x,j)=>`<th scope="col" class="${j===i?"cur":""}">${sh?x.t:rel(x.t)}</th>`).join("")}</tr></thead><tbody>${row(sh?"First vote":"Old site","a")}${row(sh?"Second vote":"Backup","b")}</tbody>`;
-const w=$("line").parentElement,c=$("line").rows[0].cells[i+1];w.scrollLeft=c.offsetLeft-w.offsetLeft-w.clientWidth/2+c.offsetWidth/2;
-}
-function stop(){clearInterval(timer);timer=0;$("play").textContent="Replay"}
-function show(k,hash){stop();id=k;const r=R[k];i=isShared()?5:r.steps.findIndex(s=>s.t===0);if(k==="async-old-site-alive")i=10;
-document.querySelector(`#picks [value="${k}"]`).checked=true;
-$("big").textContent=`${r.slashable} of ${r.keys} validators slashable`;$("big").className=r.slashable?"bad":k.endsWith("200-keys")?"meh":"good";
-$("why").textContent=T[k][2];if(hash)history.replaceState(null,"","#"+k);draw()}
-$("picks").onchange=e=>show(e.target.value,1);
-$("at").oninput=e=>{stop();i=+e.target.value;draw()};
-$("line").onclick=e=>{const c=e.target.closest("td");if(c){stop();i=+c.dataset.i;draw()}};
-$("play").onclick=()=>{if(timer)return stop();i=0;draw();$("play").textContent="Pause";timer=setInterval(()=>{if(i>=R[id].steps.length-1)return stop();i++;draw()},900)};
-const h=location.hash.slice(1);show(T[h]?h:"async-old-site-dead");
-addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(T[k])show(k)});
+const r=R[id],st=r.steps,s=st[i],sh=shared(),t=s.t;
+$("when").textContent=sh?`State at epoch ${t} of 6`:t?`State at ${ep(t)}`:"State at E, the failover epoch";
+$("arch").innerHTML=arch(s);
+const ev=sh?[]:cutAt()===0?[[0,"Link cut, failover"]]:cutAt()===99?[[0,"Failover"]]:[[cutAt(),"Link cut"],[0,"Failover"]];
+$("time").style.setProperty("--n",st.length);
+$("time").innerHTML=`<div class="cur" style="grid-column:${i+2}"></div>`+ev.map(([x,n])=>`<div class="ev" style="--r:1;grid-column:${x+7}/span 3">${n}</div>`).join("")+`<div class="lab" style="--r:2">Epoch</div>`+st.map((x,j)=>`<button type="button" class="ep" data-i="${j}" style="--r:2;grid-column:${j+2}"${j===i?" aria-current=true":""}>${ep(x.t)}</button>`).join("")
++lane(st,"a",3,sh?"First vote":"Old site")+lane(st,"b",4,sh?"Second vote":"Backup site")+`<div class="lab" style="--r:5">Double votes</div>`+st.map((x,j)=>`<div class="dbl${x.double?" hit":""}" style="--r:5;grid-column:${j+2}">${x.double}</div>`).join("");
+const any=kind(s.a)==="signed"||kind(s.b)==="signed",n=r.keys;
+$("now").textContent=`${sh?"Epoch "+t:ep(t)}: `+(s.double?`${s.double} of ${n} validators signed two different votes.`:any?`all ${n} validators signed one vote. Nothing slashable.`:`no validator signed. Votes were missed, but nothing is slashable.`);
+const c=$("sc"),e=$("time").querySelector("[aria-current]");c.scrollLeft=e.offsetLeft-c.clientWidth/2;
+$("prev").disabled=i===0;$("next").disabled=i===st.length-1}
+const icon=p=>`<svg viewBox="0 0 12 12"><path d="${p}"/></svg>`;
+function stop(){clearInterval(timer);timer=0;$("play").innerHTML=icon("M2 1v10l9-5z")+"Play"}
+function show(k,push){stop();id=k;const r=R[k];i=shared()?0:5;
+document.querySelectorAll("#runs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));$("pick").value=k;
+$("name").textContent=T[k][1];$("why").textContent=T[k][2];
+const f=r.steps.find(s=>s.b&&s.b.signed===r.keys),third=shared()?["Conflicting requests refused",r.steps.reduce((a,s)=>a+s.b.refused,0).toLocaleString("en"),"of 1,200"]:["Backup signs all keys from",ep(f.t),f.t?`${f.t} epoch${f.t>1?"s":""} after failover`:"the failover epoch"];
+$("kpi").innerHTML=[["Slashable validators",r.slashable,"of "+r.keys,r.slashable],["Double votes",r.doubles.toLocaleString("en"),"",r.doubles],third].map(([a,b,c,x])=>`<div><dt>${a}</dt><dd class="${x&&a!==third[0]?"bad":""}">${b} <small>${c}</small></dd></div>`).join("");
+if(push)history.replaceState(null,"","#"+k);draw()}
+const go=j=>{stop();i=Math.max(0,Math.min(R[id].steps.length-1,j));draw()};
+$("runs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.k,1)};$("pick").onchange=e=>show(e.target.value,1);
+$("time").onclick=e=>{const b=e.target.closest(".ep");if(b){go(+b.dataset.i);$("time").querySelector("[aria-current]").focus({preventScroll:true})}};
+$("prev").onclick=()=>go(i-1);$("next").onclick=()=>go(i+1);
+$("play").onclick=()=>{if(timer)return stop();i=0;draw();$("play").innerHTML=icon("M2 1h3v10H2zM7 1h3v10H7z")+"Pause";timer=setInterval(()=>{if(i>=R[id].steps.length-1)return stop();i++;draw()},1000)};
+const h=location.hash.slice(1);show(T[h]?h:"async-old-site-dead");addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(T[k])show(k)});
 
-const st=[["healthy","Tunnel healthy"],["wg0 gone","wg0 gone"],["signer process hung","Signer hung"]];
-const checks=[["node_network_up == 0","WireGuard reports its state as unknown, so this reads 0 on a healthy tunnel","node_network_up_eq_0"],["Ping through the tunnel","Tests the tunnel, not the signer",null],["wg0 interface missing","Names the cause when the tunnel goes","wg0_absent"],["Real request to the signer","The only single check that was right every time","signer_unreachable"]];
-$("alerts").tBodies[0].innerHTML=checks.map(([n,d,a],c)=>`<tr><th scope="row">${c===0?`<code>${n}</code>`:n}<br><span>${d}</span></th>${st.map(([k,l])=>{const f=a?DRILL.tunnel[k].firing.includes(a):!DRILL.tunnel[k].ping,broken=k!=="healthy";
-const v=c===0&&k==="signer process hung"?["meh","Alerts","but it does when healthy too"]:f?(broken?["good","Alerts","correct"]:["bad","Alerts","false alarm"]):broken?["bad","Silent",c===2?"the tunnel is fine; the signer isn't":"missed"]:["good","Silent","correct"];
-if(c===2&&k==="signer process hung")v[0]="meh";return`<td data-l="${l}"><b class="${v[0]}">${v[1]}</b><span>${v[2]}</span></td>`}).join("")}</tr>`).join("");
+const st=[["healthy","Tunnel healthy"],["wg0 gone","Interface gone"],["signer process hung","Signer hung"]];
+const C=[["<code>node_network_up == 0</code>","Reads 0 on a healthy WireGuard tunnel","node_network_up_eq_0"],["Ping through the tunnel","Tests the tunnel, not the signer",null],["Interface missing","Names the cause when the tunnel goes","wg0_absent"],["Request to the signer","Correct in all three states","signer_unreachable"]];
+$("alerts").tBodies[0].innerHTML=C.map(([n,d,a],c)=>`<tr><th scope="row">${n}<span>${d}</span></th>${st.map(([k,l])=>{const x=DRILL.tunnel[k],f=a?x.firing.includes(a):!x.ping,broken=k!=="healthy";
+const v=c===0&&k==="signer process hung"?["","Not useful","Alerts, as it always does"]:c===2&&k==="signer process hung"?["","Not covered","Silent, tunnel is up"]:f===broken?["ok","Correct",f?"Alerts":"Silent"]:["bad",f?"False alarm":"Missed",f?"Alerts":"Silent"];
+return`<td class="${v[0]}" data-l="${l}">${v[1]}<span>${v[2]}</span></td>`}).join("")}</tr>`).join("");
 
 const G=1606824023,time=s=>new Date(s*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-function cmd(){const s=Math.floor(Date.now()/1000),E=Math.floor((s-G)/384);
-if(!$("off").checked){$("cmd").innerHTML=`<p class="note">Tick this first. A watermark on the backup does not stop an old site that comes back, and an epoch read too early leaves a gap.</p>`;return}
-const go=G+(E+2)*384,m=((go-s)/60).toFixed(1);
-$("cmd").innerHTML=`<p>Epoch <strong>${E}</strong>, read at ${time(s)}</p><pre>web3signer eth2 ... watermark-repair \\\n  --epoch=${E+1} --slot=${(E+2)*32}</pre><p>The backup refuses every vote up to epoch ${E+1} and can sign from epoch <strong>${E+2}</strong>, which starts at <strong>${time(go)}</strong>, ${m} minutes after this reading.</p><p class="note">Calculated from mainnet genesis and your device's clock, assuming the chain is justifying normally. Check the epoch against a beacon node before using it.</p>`}
+function cmd(){if(!$("off").checked){$("cmd").innerHTML=`<p class="soft">Confirm this to see the command. A watermark on the backup cannot stop an old site that comes back.</p>`;return}
+const s=Math.floor(Date.now()/1000),E=Math.floor((s-G)/384),g=G+(E+2)*384;
+$("cmd").innerHTML=`<pre>web3signer eth2 ... watermark-repair --epoch=${E+1} --slot=${(E+2)*32}</pre><p>Current epoch ${E}, read at ${time(s)}. The backup can sign from epoch ${E+2}, which starts at ${time(g)}, ${((g-s)/60).toFixed(1)} minutes later.</p><p class="soft">Calculated from mainnet genesis and this device's clock, assuming the chain is justifying normally. Check the epoch against a beacon node before use.</p>`}
 $("off").onchange=cmd;cmd();
 }
 </script>
