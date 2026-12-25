@@ -1,0 +1,7 @@
+  SUCCESS: 3 rules found
+
+healthy                      ping=ok   firing: node_network_up_eq_0
+wg0 gone                     ping=FAIL firing: signer_unreachable, wg0_absent
+healthy again                ping=ok   firing: node_network_up_eq_0
+signer process hung          ping=ok   firing: node_network_up_eq_0, signer_unreachable
+healthy again                ping=ok   firing: node_network_up_eq_0

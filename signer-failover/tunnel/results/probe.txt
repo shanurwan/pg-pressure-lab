@@ -1,0 +1,21 @@
+## no override
+healthy                                        unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+networking restart                             unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+networking stop, then start                    unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+wg0 deleted (state in the post)                unit=active    dev=MISSING ping=FAIL signer=FAIL metric=[]
+## published override
+healthy                                        unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+networking restart                             unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+networking stop                                unit=inactive  dev=MISSING ping=FAIL signer=FAIL metric=[]
+networking stop, then start                    unit=inactive  dev=MISSING ping=FAIL signer=FAIL metric=[]
+wg0 deleted (state in the post)                unit=active    dev=MISSING ping=FAIL signer=FAIL metric=[]
+recovered?                                     unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+## signer-side faults
+signer process hung                            unit=active    dev=present ping=ok   signer=FAIL metric=[node_network_up{device="wg0"} 0]
+resumed                                        unit=active    dev=present ping=ok   signer=ok   metric=[node_network_up{device="wg0"} 0]
+Dec 24 22:29:36 sablab systemd[1]: Starting wg-quick@wg0.service - WireGuard via wg-quick(8) for wg0...
+Dec 24 22:29:36 sablab wg-quick[12622]: [#] ip link add wg0 type wireguard
+Dec 24 22:29:36 sablab wg-quick[12622]: [#] wg setconf wg0 /dev/fd/63
+Dec 24 22:29:36 sablab wg-quick[12622]: [#] ip -4 address add 10.10.0.1/24 dev wg0
+Dec 24 22:29:36 sablab wg-quick[12622]: [#] ip link set mtu 1420 up dev wg0
+Dec 24 22:29:36 sablab systemd[1]: Finished wg-quick@wg0.service - WireGuard via wg-quick(8) for wg0.

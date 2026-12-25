@@ -13,6 +13,8 @@ The application is a small brokerage-style API in Go (pgx): account and position
 
 **Running Temporal on your own PostgreSQL?** [`temporal/`](temporal/) has a read-only check that shows what the database would run out of first, disk or transaction IDs, and what is blocking its cleanup.
 
+**Failing Ethereum validators over to a replica?** [`signer-failover/`](signer-failover/) promotes copies of Web3Signer's PostgreSQL slashing database, in sync or behind, and counts the validators that could be slashed.
+
 **Interactive replays: <https://shanurwan.github.io/pg-pressure-lab/>**: every recorded run replayed in 3D, with a terminal to drive it and lessons built from the numbers below.
 
 ```

@@ -1,0 +1,51 @@
+{
+ "scenario": "async-old-site-dead",
+ "keys": 200,
+ "sync": false,
+ "old_site": "dead",
+ "watermark": false,
+ "slashable_double_votes": 200,
+ "validators_slashable": 200,
+ "votes_missing_from_replica": 600,
+ "first_epoch_b_signed_all": 1005,
+ "promote_to_signer_ready_s": 8.7,
+ "codes": {
+  "a:1000": {
+   "200": 200
+  },
+  "a:1001": {
+   "200": 200
+  },
+  "a:1002": {
+   "200": 200
+  },
+  "a:1003": {
+   "200": 200
+  },
+  "a:1004": {
+   "200": 200
+  },
+  "a:1005": {
+   "200": 200
+  },
+  "b:1005": {
+   "200": 200
+  },
+  "b:1006": {
+   "200": 200
+  },
+  "b:1007": {
+   "200": 200
+  },
+  "b:1008": {
+   "200": 200
+  },
+  "b:1009": {
+   "200": 200
+  },
+  "b:1010": {
+   "200": 200
+  }
+ },
+ "refusals": {}
+}

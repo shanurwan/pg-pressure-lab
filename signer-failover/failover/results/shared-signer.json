@@ -1,0 +1,19 @@
+{
+ "protection_on": {
+  "duties": 1200,
+  "signed_once": 1200,
+  "slashable_double_votes": 0,
+  "http": {
+   "412": 1200,
+   "200": 1200
+  }
+ },
+ "protection_off": {
+  "duties": 1200,
+  "signed_once": 0,
+  "slashable_double_votes": 1200,
+  "http": {
+   "200": 2400
+  }
+ }
+}

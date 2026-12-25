@@ -1,0 +1,10 @@
+published override, stop+start                       unit=inactive  dev=MISSING signer=FAIL
+   watchdog: restarting tunnel
+  + published watchdog                               unit=active    dev=present signer=ok
+wg0 deleted                                          unit=active    dev=MISSING signer=FAIL
+   watchdog: restarting tunnel
+  + published watchdog                               unit=active    dev=present signer=ok
+signer hung                                          unit=active    dev=present signer=FAIL
+  + published watchdog                               unit=active    dev=present signer=FAIL
+corrected (BindsTo + Wants), stop+start              unit=active    dev=present signer=ok
+corrected (BindsTo + Wants), restart                 unit=active    dev=present signer=ok

@@ -1,0 +1,53 @@
+{
+ "scenario": "async-healthy-crash",
+ "keys": 200,
+ "sync": false,
+ "old_site": "crash",
+ "watermark": false,
+ "slashable_double_votes": 0,
+ "validators_slashable": 0,
+ "votes_missing_from_replica": 0,
+ "first_epoch_b_signed_all": 1006,
+ "promote_to_signer_ready_s": 6.2,
+ "codes": {
+  "a:1000": {
+   "200": 200
+  },
+  "a:1001": {
+   "200": 200
+  },
+  "a:1002": {
+   "200": 200
+  },
+  "a:1003": {
+   "200": 200
+  },
+  "a:1004": {
+   "200": 200
+  },
+  "a:1005": {
+   "200": 200
+  },
+  "b:1005": {
+   "412": 200
+  },
+  "b:1006": {
+   "200": 200
+  },
+  "b:1007": {
+   "200": 200
+  },
+  "b:1008": {
+   "200": 200
+  },
+  "b:1009": {
+   "200": 200
+  },
+  "b:1010": {
+   "200": 200
+  }
+ },
+ "refusals": {
+  "b:412": "{\"code\":412,\"message\":\"Precondition Failed\"}"
+ }
+}
