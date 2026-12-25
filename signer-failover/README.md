@@ -9,6 +9,8 @@ Both come from [stakefish's](https://stake.fish) public post-mortems of [17 May]
 [7-8 August 2026](https://research.lido.fi/t/11942). Their detail made these drills possible. This is an independent project. It tests
 ideas from the reports, not what stakefish runs today; the August report says its high-availability work is already complete.
 
+**[Replay every run in the browser](https://shanurwan.github.io/pg-pressure-lab/signer-failover/)**. The page is built from the recorded results by [`site.py`](site.py).
+
 ## 1. Failing over without slashing
 
 Web3Signer 26.12.0 with its PostgreSQL slashing database, 200 throwaway keys. The drill forces the two sites to vote for different heads,
